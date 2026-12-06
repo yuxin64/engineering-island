@@ -193,7 +193,12 @@ function buildIsland(THREE) {
     }
   }
 
-  road(land, -.6, 2.25, 19.7, 1.42);
+  const haulRoute = { west: -8.55, east: 7.55, z: 2.25, shoulder: .33, height: .085 };
+  for (const x of [haulRoute.west - .46, haulRoute.east + .46]) {
+    box(land, x, haulRoute.z, 2.05, 1.93, .07, palette.concrete);
+    box(land, x, haulRoute.z, 1.94, 1.81, .08, palette.asphalt);
+  }
+  road(land, -.6, haulRoute.z, 19.7, 1.42);
   road(land, -3.51, -2.2, 7.3, 1.08, true);
   road(land, 3.56, -2.3, 7.5, 1.08, true);
   box(land, -3.51, 2.25, 1.08, 1.44, .062, palette.asphalt, .03);
@@ -409,19 +414,37 @@ function buildIsland(THREE) {
     box(group, 1.14, 0, .45, 1.34, 1.59, palette.concrete, -1.82);
   }
 
-  function truck(group, x, z, base) {
+  function truck(group, x, z, base, service = false) {
     const vehicle = groupAt(group, x, z, base);
+    const paint = service ? palette.cream : palette.orange;
+    const wheels = [];
     box(vehicle, 0, 0, 1.66, .65, .14, palette.dark, .18);
-    box(vehicle, -.55, 0, .56, .66, .56, palette.orange, .31);
+    box(vehicle, -.55, 0, .56, .66, .56, paint, .31);
     box(vehicle, -.839, 0, .019, .47, .24, palette.glass, .57);
-    for (const z of [-.34, .34]) box(vehicle, -.56, z, .35, .021, .22, palette.glass, .55);
-    box(vehicle, .26, 0, .94, .63, .096, palette.orange, .32);
-    for (const z of [-.30, .30]) box(vehicle, .25, z, .96, .07, .35, palette.orange, .40);
-    for (const x of [-.25, .74]) box(vehicle, x, 0, .061, .64, .35, palette.orange, .40);
-    for (const x of [-.55, .29, .63]) for (const z of [-.34, .34]) {
-      solid(vehicle, round, palette.dark, x, .19, z, .183, .092, .183).rotation.x = Math.PI / 2;
-      solid(vehicle, round, palette.metal, x, .19, z * 1.14, .092, .032, .092).rotation.x = Math.PI / 2;
+    for (const side of [-1, 1]) {
+      box(vehicle, -.56, side * .34, .35, .021, .22, palette.glass, .55);
+      box(vehicle, -.851, side * .211, .018, .12, .09, 0xffe2a0, .37);
+      box(vehicle, .786, side * .24, .023, .10, .078, 0xc1472a, .29);
     }
+    if (service) {
+      box(vehicle, .24, 0, .97, .66, .40, palette.steel, .31);
+      box(vehicle, .25, 0, 1.02, .69, .077, palette.cream, .71);
+      for (const side of [-1, 1]) box(vehicle, .25, side * .337, .81, .015, .071, palette.yellow, .40);
+      cylinder(vehicle, -.45, 0, .068, .063, palette.orange, .87);
+    } else {
+      box(vehicle, .26, 0, .94, .63, .096, paint, .32);
+      for (const z of [-.30, .30]) box(vehicle, .25, z, .96, .07, .35, paint, .40);
+      for (const x of [-.25, .74]) box(vehicle, x, 0, .061, .64, .35, paint, .40);
+    }
+    const axles = service ? [-.55, .55] : [-.55, .29, .63];
+    for (const x of axles) for (const side of [-1, 1]) {
+      const wheel = groupAt(vehicle, x, side * .34, .183);
+      solid(wheel, round, palette.dark, 0, 0, 0, .183, .092, .183).rotation.x = Math.PI / 2;
+      solid(wheel, round, palette.metal, 0, 0, side * .052, .092, .032, .092).rotation.x = Math.PI / 2;
+      box(wheel, .03, side * .073, .092, .012, .027, palette.dark, -.014);
+      wheels.push(wheel);
+    }
+    return { vehicle, wheels };
   }
 
   function safetyLot(group) {
@@ -491,6 +514,115 @@ function buildIsland(THREE) {
   }
 
   batchSolids(land);
+
+  function buildSiteMotion() {
+    const moving = new THREE.Group();
+    scene.add(moving);
+    const cap = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const shadowShape = new THREE.CircleGeometry(1, 14);
+    const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x26303b, transparent: true, opacity: .26, depthWrite: false });
+
+    function shadow(parent, width, depth) {
+      const mark = new THREE.Mesh(shadowShape, shadowMaterial);
+      mark.rotation.x = -Math.PI / 2;
+      mark.position.y = .006;
+      mark.scale.set(width, depth, 1);
+      parent.add(mark);
+    }
+
+    function circuit(west, east, z, offset, height, runout) {
+      const route = new THREE.CurvePath();
+      const near = z - offset;
+      const far = z + offset;
+      const point = (x, depth) => new THREE.Vector3(x, height, depth);
+      route.add(new THREE.LineCurve3(point(west, near), point(east, near)));
+      route.add(new THREE.CubicBezierCurve3(point(east, near), point(east + runout, near), point(east + runout, far), point(east, far)));
+      route.add(new THREE.LineCurve3(point(east, far), point(west, far)));
+      route.add(new THREE.CubicBezierCurve3(point(west, far), point(west - runout, far), point(west - runout, near), point(west, near)));
+      return route;
+    }
+
+    function pathFollower(group, route, speed, start) {
+      const length = route.getLength();
+      const tangent = new THREE.Vector3();
+      return seconds => {
+        const distance = seconds * speed + start * length;
+        const progress = distance % length / length;
+        route.getPoint(progress, group.position);
+        route.getTangent(progress, tangent);
+        group.rotation.y = Math.atan2(tangent.z, -tangent.x);
+        return distance;
+      };
+    }
+
+    const { west, east, z, shoulder, height } = haulRoute;
+    const truckCircuit = circuit(west, east, z, shoulder, height, 1.02);
+    const drivers = [false, true].map((service, i) => {
+      const { vehicle, wheels } = truck(moving, 0, 0, 0, service);
+      vehicle.name = service ? '工地巡檢車' : '土方工程車';
+      const size = service ? .69 : .79;
+      vehicle.scale.setScalar(size);
+      shadow(vehicle, .92, .46);
+      const advance = pathFollower(vehicle, truckCircuit, 1.15, i ? .58 : .20);
+      return seconds => {
+        const distance = advance(seconds);
+        for (const wheel of wheels) wheel.rotation.z = -distance / (.183 * size);
+      };
+    });
+
+    function walkingWorker(name, x1, x2, z, y, start, vest, helmet) {
+      const person = groupAt(moving, 0, 0, 0);
+      person.name = name;
+      shadow(person, .12, .093);
+      const body = groupAt(person, 0, 0);
+      const pants = 0x293f52;
+      const skin = 0xbf855c;
+      box(body, 0, 0, .15, .20, .24, vest, .25);
+      box(body, 0, 0, .155, .205, .038, palette.cream, .318);
+      solid(body, ball, skin, -.012, .553, 0, .081, .095, .078);
+      solid(body, cap, helmet, -.014, .621, 0, .109, .104, .108);
+      cylinder(body, -.038, 0, .119, .025, helmet, .61);
+
+      const legs = [];
+      const arms = [];
+      for (const side of [-1, 1]) {
+        const leg = groupAt(body, 0, side * .052, .27);
+        box(leg, 0, 0, .077, .081, .224, pants, -.224);
+        box(leg, -.036, 0, .144, .087, .046, palette.dark, -.258);
+        legs.push(leg);
+
+        const arm = groupAt(body, 0, side * .121, .452);
+        box(arm, .006, 0, .065, .063, .174, vest, -.174);
+        box(arm, -.008, 0, .066, .062, .057, skin, -.219);
+        arms.push(arm);
+      }
+
+      const route = circuit(x1, x2, z, .057, y, .21);
+      const follow = pathFollower(person, route, .57, start);
+      return seconds => {
+        const stride = follow(seconds) * Math.PI * 2 / .47;
+        const swing = Math.sin(stride) * .53;
+        body.position.y = .012 + .022 * Math.abs(Math.cos(stride));
+        legs[0].rotation.z = swing;
+        legs[1].rotation.z = -swing;
+        arms[0].rotation.z = -swing * .73;
+        arms[1].rotation.z = swing * .73;
+      };
+    }
+
+    const walkers = [
+      walkingWorker('材料區施工人員', -1.67, 1.47, .775, .055, .30, 0xf27833, 0xffd166),
+      walkingWorker('設計區施工人員', -8.40, -5.59, .91, .12, .63, 0xe8b63c, 0xffffff),
+      walkingWorker('品管區施工人員', -3.18, .70, 6.31, .11, .41, 0xf77b46, 0xffc63a),
+      walkingWorker('維護區施工人員', 4.96, 8.54, 5.41, .095, .17, 0xbac637, 0xf3eee3),
+    ];
+    moving.traverse(item => { if (item.isMesh) item.castShadow = false; });
+    const actors = [...drivers, ...walkers];
+    return elapsed => { for (const update of actors) update(elapsed); };
+  }
+
+  const animateSite = buildSiteMotion();
+  animateSite(0);
   const anchors = new Map();
   const hitBoxes = new Map();
   const highlights = new Map();
@@ -506,5 +638,5 @@ function buildIsland(THREE) {
     highlights.set(id, ring);
   }
 
-  return { scene, anchors, hitBoxes, highlights };
+  return { scene, anchors, hitBoxes, highlights, animateSite };
 }

@@ -39,6 +39,11 @@ class EngineeringIslandView {
     this.frame = 0;
     this.width = 0;
     this.height = 0;
+    this.needsView = false;
+    this.inView = true;
+    this.motionPlaying = false;
+    this.motionElapsed = 0;
+    this.motionTick = null;
 
     canvas.className = 'island-canvas';
     canvas.setAttribute('aria-hidden', 'true');
@@ -62,18 +67,69 @@ class EngineeringIslandView {
     canvas.addEventListener('webglcontextlost', onUnavailable, { once: true, signal: this.events.signal });
     this.observer = new ResizeObserver(() => this.requestFrame());
     this.observer.observe(element);
+    this.visibilityObserver = new IntersectionObserver(([entry]) => {
+      this.inView = entry.isIntersecting;
+      this.updateVisibleFrame();
+    });
+    this.visibilityObserver.observe(element);
+    document.addEventListener('visibilitychange', () => this.updateVisibleFrame(), { signal: this.events.signal });
     this.reset();
   }
 
   requestFrame() {
-    if (!this.frame) this.frame = requestAnimationFrame(() => this.draw());
+    this.needsView = true;
+    this.scheduleFrame();
   }
 
-  draw() {
+  scheduleFrame() {
+    if (!this.frame && this.inView && !document.hidden) this.frame = requestAnimationFrame(time => this.draw(time));
+  }
+
+  updateVisibleFrame() {
+    if (this.inView && !document.hidden) {
+      this.requestFrame();
+      return;
+    }
+    if (this.frame) cancelAnimationFrame(this.frame);
     this.frame = 0;
-    const width = this.element.clientWidth;
-    const height = this.element.clientHeight;
-    if (!width || !height) return;
+    this.motionTick = null;
+  }
+
+  playMotion(playing) {
+    this.motionPlaying = playing;
+    this.motionTick = null;
+    if (playing) this.scheduleFrame();
+  }
+
+  advanceMotion(time) {
+    if (!this.motionPlaying) return false;
+    if (this.motionTick === null) this.motionTick = time;
+    const interval = time - this.motionTick;
+    if (interval < 32) return false;
+    this.motionTick = time;
+    this.motionElapsed += Math.min(interval, 100) / 1000;
+    this.model.animateSite(this.motionElapsed);
+    return true;
+  }
+
+  draw(time) {
+    this.frame = 0;
+    const viewChanged = this.needsView;
+    const actorsMoved = this.advanceMotion(time);
+    if (viewChanged || actorsMoved) {
+      const width = this.element.clientWidth;
+      const height = this.element.clientHeight;
+      if (width && height) {
+        this.needsView = false;
+        if (viewChanged) this.updateCamera(width, height);
+        this.renderer.render(this.scene, this.camera);
+        if (viewChanged) this.updateProjection(width, height);
+      }
+    }
+    if (this.motionPlaying) this.scheduleFrame();
+  }
+
+  updateCamera(width, height) {
     if (width !== this.width || height !== this.height) {
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
       this.renderer.setSize(width, height, false);
@@ -93,8 +149,9 @@ class EngineeringIslandView {
       this.center.z + Math.cos(this.yaw) * reach,
     );
     this.camera.lookAt(this.center);
-    this.renderer.render(this.scene, this.camera);
+  }
 
+  updateProjection(width, height) {
     const projected = new Map();
     for (const [id, point] of this.model.anchors) {
       const vector = point.clone().project(this.camera);
@@ -229,6 +286,7 @@ class EngineeringIslandView {
   destroy() {
     if (this.frame) cancelAnimationFrame(this.frame);
     this.observer.disconnect();
+    this.visibilityObserver.disconnect();
     this.events.abort();
     const geometries = new Set();
     const materials = new Set();

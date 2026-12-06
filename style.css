@@ -195,5 +195,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .brand-mark { display: none; }
   .map-intro > p:last-child { max-width: 250px; }
   .pin { font-size: .67rem; }
+  .layer-title { display: none; }
+  .layer-tools { gap: 4px; }
+  .layer-tools button { padding-inline: 5px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }

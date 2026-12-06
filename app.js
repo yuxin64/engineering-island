@@ -94,16 +94,19 @@ const zoomOut = document.querySelector('#zoom-out');
 const rotateLeft = document.querySelector('#rotate-left');
 const rotateRight = document.querySelector('#rotate-right');
 const overheadButton = document.querySelector('#overhead-map');
-const viewControls = [rotateLeft, rotateRight, overheadButton];
+const motionToggle = document.querySelector('#toggle-motion');
+const viewControls = [rotateLeft, rotateRight, overheadButton, motionToggle].filter(Boolean);
 const labelToggle = document.querySelector('#toggle-labels');
 const linkToggle = document.querySelector('#toggle-links');
 const guide = document.querySelector('#guide');
 const mobile = matchMedia('(max-width: 725px)');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const state = { view: 'map', tab: 'stations', query: '', selection: null, phase: 0, labels: true, links: false };
 let zoom = 1;
 let offset = [0, 0];
 let drag = null;
 let islandView = null;
+let motionEnabled = !reducedMotion.matches;
 
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const related = id => links.flatMap(([from, to]) => from === id ? [to] : to === id ? [from] : []);
@@ -212,12 +215,22 @@ function initializeIsland() {
   try {
     islandView = new EngineeringIslandView(mapWindow, { onFrame: update3DMap, onSelect: selectStation, onUnavailable: useIllustration });
     viewControls.forEach(button => { button.hidden = false; });
+    setSiteMotion(motionEnabled);
     document.querySelector('#guide-camera').hidden = false;
     document.querySelector('#mode-title').textContent = '3D ENGINEERING ATLAS';
     updateMapInstruction();
   } catch {
     useIllustration();
   }
+}
+
+function setSiteMotion(enabled) {
+  motionEnabled = enabled;
+  if (!motionToggle) return;
+  motionToggle.setAttribute('aria-pressed', String(enabled));
+  motionToggle.title = enabled ? '暫停工地動態' : '播放工地動態';
+  motionToggle.querySelector('use').setAttribute('href', enabled ? '#i-pause' : '#i-play');
+  islandView?.playMotion(enabled);
 }
 
 function updateMapInstruction() {
@@ -375,6 +388,8 @@ document.querySelector('.brand').addEventListener('click', event => {
 
 labelToggle.addEventListener('click', () => { state.labels = !state.labels; renderMap(); });
 linkToggle.addEventListener('click', () => { state.links = !state.links; renderMap(); });
+motionToggle?.addEventListener('click', () => setSiteMotion(!motionEnabled));
+reducedMotion.addEventListener('change', event => setSiteMotion(!event.matches));
 document.querySelector('#help').addEventListener('click', () => guide.showModal());
 
 function positionMap() {

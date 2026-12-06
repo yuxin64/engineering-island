@@ -7,11 +7,11 @@
   <meta name="theme-color" content="#101e2e">
   <title>工程島 · ENGINEERING ISLAND</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23132131'/%3E%3Cpath d='m24 10 15 8-15 8-15-8 15-8Zm15 15-15 8-15-8m30 7-15 8-15-8' fill='none' stroke='%23ff9b56' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script src="vendor/three.min.js" defer></script>
-  <script src="island-model.js" defer></script>
-  <script src="island-view.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="island-model.js?v=2" defer></script>
+  <script src="island-view.js?v=2" defer></script>
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -27,6 +27,8 @@
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7V5Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></symbol>
     <symbol id="i-turn" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 3.8 8.3M4 4v6h6"/></symbol>
     <symbol id="i-overhead" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 7v10m-5-5h10"/><circle cx="12" cy="12" r="2.5"/></symbol>
     <symbol id="i-survey" viewBox="0 0 24 24"><path d="M4 6h16v5H4zM12 11v9m-3-9-5 9m11-9 5 9M8 6V4h7v2m1 2.5h1"/></symbol>
@@ -74,10 +76,11 @@
         <button type="button" id="reset-map" aria-label="回到地圖全景" title="回到全景"><svg class="icon"><use href="#i-target"/></svg></button>
       </div>
       <footer class="map-footer">
-        <div class="layer-tools" aria-label="地圖圖層">
+        <div class="layer-tools" aria-label="地圖顯示選項">
           <span class="layer-title">圖層</span>
           <button type="button" id="toggle-labels" aria-pressed="true"><svg class="icon"><use href="#i-pin"/></svg>站點標籤</button>
           <button type="button" id="toggle-links" aria-pressed="false"><svg class="icon"><use href="#i-link"/></svg>協作關係</button>
+          <button type="button" id="toggle-motion" aria-pressed="false" title="播放工地動態" hidden><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>工地動態</button>
         </div>
         <span class="map-note">工程示意模型</span>
       </footer>
@@ -92,7 +95,7 @@
       <p class="eyebrow">FIELD GUIDE</p>
       <h2 id="guide-title">探索工程島</h2>
       <ul>
-        <li id="guide-camera" hidden><strong>操作 3D 地圖</strong><p>拖曳可旋轉或改變俯仰角，滾輪和雙指捏合可縮放。按住 Shift 拖曳或用雙指同向滑動可平移。也能用方向鍵與地圖按鈕操作。</p></li>
+        <li id="guide-camera" hidden><strong>操作 3D 地圖</strong><p>拖曳可旋轉或改變俯仰角，滾輪和雙指捏合可縮放。按住 Shift 拖曳或用雙指同向滑動可平移。用「工地動態」暫停或播放工程車與施工人員的移動。</p></li>
         <li><strong>看現場</strong><p>點選地圖站點，或從工程索引搜尋主題，查看現場工作和交付成果。</p></li>
         <li><strong>看分工</strong><p>開啟協作關係，查看各工項需要互相交接的資料和工作。</p></li>
         <li><strong>看順序</strong><p>切換施工時間軸，依階段查看哪些站點會一起參與。</p></li>
