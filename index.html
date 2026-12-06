@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="旋轉 3D 工程島，從基地調查到維護更新，探索一座城市如何落成。">
+  <meta name="theme-color" content="#101e2e">
+  <title>工程島 · ENGINEERING ISLAND</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23132131'/%3E%3Cpath d='m24 10 15 8-15 8-15-8 15-8Zm15 15-15 8-15-8m30 7-15 8-15-8' fill='none' stroke='%23ff9b56' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/three.min.js" defer></script>
+  <script src="island-model.js" defer></script>
+  <script src="island-view.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-island" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm9 9-9 5-9-5m18 4-9 5-9-5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 0 1 5.2 1c0 1.9-2.6 1.9-2.6 3.5m0 3h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 4.5-7 10-7 10S5 14.5 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="m6.3 7.8 4.4 8.3m7-8.3-4.4 8.3M7.2 6h9.6"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-turn" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 3.8 8.3M4 4v6h6"/></symbol>
+    <symbol id="i-overhead" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 7v10m-5-5h10"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="i-survey" viewBox="0 0 24 24"><path d="M4 6h16v5H4zM12 11v9m-3-9-5 9m11-9 5 9M8 6V4h7v2m1 2.5h1"/></symbol>
+    <symbol id="i-design" viewBox="0 0 24 24"><path d="M4 20V4h16v16H4Zm4-4V8h8L8 16Zm12-8h-2m2 4h-2m-6 8v-2m4 2v-2"/></symbol>
+    <symbol id="i-foundation" viewBox="0 0 24 24"><path d="M3 8h18M3 13h18M3 18h18M8 4v16m8-16v16M5 20h6m2 0h6"/></symbol>
+    <symbol id="i-structure" viewBox="0 0 24 24"><path d="M5 21V4h14v17M3 21h18M5 9h14M5 15h14M12 4v17"/></symbol>
+    <symbol id="i-utility" viewBox="0 0 24 24"><path d="M4 4h6v10h8v-3l4 5-4 5v-3H8a4 4 0 0 1-4-4V4Zm0 4h6"/></symbol>
+    <symbol id="i-bridge" viewBox="0 0 24 24"><path d="M2 17h20M6 17V7m12 10V7M2 14c2-1.5 3.2-3.2 4-7 1.2 4 3.2 6 6 6s4.8-2 6-6c.8 3.8 2 5.5 4 7M6 17v3m12-3v3"/></symbol>
+    <symbol id="i-safety" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 4-3 7.7-8 10-5-2.3-8-6-8-10V6l8-3Z"/><path d="m8.5 12 2.4 2.4 4.6-4.6"/></symbol>
+    <symbol id="i-maintenance" viewBox="0 0 24 24"><path d="M14 6a4.5 4.5 0 0 0-5 5.6l-5 5a2 2 0 0 0 2.8 2.8l5-5A4.5 4.5 0 0 0 18 9l-3 3-3-3 3-3Z"/></symbol>
+  </svg>
+  <header class="masthead">
+    <a class="brand" href="#" aria-label="工程島，回到地圖首頁">
+      <span class="brand-mark"><svg class="icon"><use href="#i-island"/></svg></span>
+      <span><strong>工程島</strong><small lang="en">ENGINEERING ISLAND</small></span>
+    </a>
+    <nav class="view-nav" aria-label="瀏覽方式">
+      <button type="button" data-view="map" aria-pressed="true"><svg class="icon"><use href="#i-map"/></svg>工程地圖</button>
+      <button type="button" data-view="timeline" aria-pressed="false"><svg class="icon"><use href="#i-clock"/></svg>施工時間軸</button>
+    </nav>
+    <button type="button" class="help" id="help" aria-label="操作指南"><svg class="icon"><use href="#i-help"/></svg><span>操作指南</span></button>
+  </header>
+  <main class="workspace">
+    <section class="map" aria-labelledby="map-title">
+      <div class="map-intro">
+        <p class="eyebrow"><span></span><span class="mode-title" id="mode-title">INTERACTIVE ENGINEERING ATLAS</span></p>
+        <h1 id="map-title">一座城，怎麼蓋成？</h1>
+        <p id="map-instruction">點選地圖上的站點，探索現場工項與協作關係。</p>
+      </div>
+      <div class="compass" aria-hidden="true"><b>N</b><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M24 0v6m0 36v6M0 24h6m36 0h6"/><path class="needle" d="m24 10 7 25-7-6-7 6z"/></svg></div>
+      <div class="map-window" id="map-window">
+        <div class="map-plane" id="map-plane">
+          <img src="island.jpg" width="1536" height="1024" draggable="false" alt="工程島鳥瞰模型，包含測量場、鋼骨工地、開挖區、水處理場、橋梁和濱水公園。">
+          <svg id="connections" class="connections" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <svg id="leaders" class="leaders" aria-hidden="true"></svg>
+          <div id="pins" class="pins" aria-label="地圖站點"></div>
+        </div>
+      </div>
+      <div class="map-tools" aria-label="地圖視角與縮放">
+        <button type="button" id="rotate-left" aria-label="向左旋轉地圖" title="向左旋轉" hidden><svg class="icon"><use href="#i-turn"/></svg></button>
+        <button type="button" id="rotate-right" aria-label="向右旋轉地圖" title="向右旋轉" hidden><svg class="icon mirror"><use href="#i-turn"/></svg></button>
+        <button type="button" id="overhead-map" aria-label="垂直俯視" aria-pressed="false" title="切換垂直俯視" hidden><svg class="icon"><use href="#i-overhead"/></svg></button>
+        <button type="button" id="zoom-in" aria-label="放大地圖" title="放大"><svg class="icon"><use href="#i-plus"/></svg></button>
+        <button type="button" id="zoom-out" aria-label="縮小地圖" title="縮小"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <button type="button" id="reset-map" aria-label="回到地圖全景" title="回到全景"><svg class="icon"><use href="#i-target"/></svg></button>
+      </div>
+      <footer class="map-footer">
+        <div class="layer-tools" aria-label="地圖圖層">
+          <span class="layer-title">圖層</span>
+          <button type="button" id="toggle-labels" aria-pressed="true"><svg class="icon"><use href="#i-pin"/></svg>站點標籤</button>
+          <button type="button" id="toggle-links" aria-pressed="false"><svg class="icon"><use href="#i-link"/></svg>協作關係</button>
+        </div>
+        <span class="map-note">工程示意模型</span>
+      </footer>
+    </section>
+    <aside class="sidebar" id="sidebar" aria-label="工程探索面板" tabindex="-1">
+      <div id="panel"></div>
+    </aside>
+  </main>
+  <dialog class="guide" id="guide" aria-labelledby="guide-title">
+    <form method="dialog">
+      <button type="submit" class="dialog-close" aria-label="關閉操作指南"><svg class="icon"><use href="#i-close"/></svg></button>
+      <p class="eyebrow">FIELD GUIDE</p>
+      <h2 id="guide-title">探索工程島</h2>
+      <ul>
+        <li id="guide-camera" hidden><strong>操作 3D 地圖</strong><p>拖曳可旋轉或改變俯仰角，滾輪和雙指捏合可縮放。按住 Shift 拖曳或用雙指同向滑動可平移。也能用方向鍵與地圖按鈕操作。</p></li>
+        <li><strong>看現場</strong><p>點選地圖站點，或從工程索引搜尋主題，查看現場工作和交付成果。</p></li>
+        <li><strong>看分工</strong><p>開啟協作關係，查看各工項需要互相交接的資料和工作。</p></li>
+        <li><strong>看順序</strong><p>切換施工時間軸，依階段查看哪些站點會一起參與。</p></li>
+      </ul>
+      <button type="submit" class="primary">開始探索</button>
+    </form>
+  </dialog>
+  <noscript><p class="no-script">請啟用 JavaScript 以使用工程島的互動地圖與索引。</p></noscript>
+</body>
+</html>
